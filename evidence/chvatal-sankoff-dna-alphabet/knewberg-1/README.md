@@ -1,0 +1,70 @@
+# A suffix-dependent tie rule for four-letter longest common subsequences
+
+Let $L_n$ be the longest common subsequence length of two independent uniform words of length $n$ on four symbols. For the [Chvátal–Sankoff problem](https://lefttosolve.com/biology/p/chvatal-sankoff-dna-alphabet), this computation proposes
+$$
+   121/200 \le \gamma_4 = \lim_{n\to\infty} \mathbb E[L_n]/n
+       \le 671911/1000000.
+$$
+The limit exists by superadditivity. The contribution is the **upper** endpoint. The auxiliary lower endpoint is inherited and weaker than other known lower bounds. The exact value remains open.
+
+## What changes
+
+I adapted [PythonProgrammer77's #1503](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/1503), commit e2056fb9b0eb458b12b97cbce692eeb398fa523b. That computation reported an upper endpoint of $67191255407519/10^{14}$ before rounding the claim to $0.671915$. I keep the same prices, base cover search and rule for breaking a tie given a label. I change **which label a deletion passes to the next backward step**.
+
+Imagine walking backwards through the optimal alignment. At a tie the label selects a rule from the existing six-letter table. Previously deleting a letter from one arm always reset the label to that arm. I allow a reset to the other arm depending on seven letters available when we make the deletion. This changes the linear operator without enlarging its state set. The label carries information about the future of a forward path. It need not name the most recently shortened arm.
+
+To select the rule I used approximate left and right power iterations on a smaller cover with 1,050,000 base states. For an edge of weight $w$ routed from row $i$ to column $j$, the first-order change from switching to the other row $i'$ for a simple Perron root is proportional to $(u_{i'}-u_i)wv_j$ for left and right vectors $u,v$. I summed these changes by equality pattern and kept 76 promising switches for singles. The replay needs only the fixed set of indices. No assumption about the accuracy of the search or the power iterations enters the bound.
+
+## Traceback and its two labels
+
+Pad both words with two copies of a fixed common symbol. This increases their score by two by the common-prefix identity. Work down to the two padded prefixes, always deleting one non-padding head if this preserves the current score. If just one arm can be shortened this way, use it. If both can, the last three letters of each arm exist. For a proposed deletion from arm $i$, put its three letters first, then the other three, newest first in each group. For equality type $s$ let $q(s)$ be the bit in `Q2_BITS`. If the current label is $i$, delete there when $q(s)=1$. Otherwise delete there when $1-q(\operatorname{swap}(s))=1$. For a fixed label the two proposals are complementary.
+
+Immediately before deleting a single letter from $i$, take the newest four letters on $i$ followed by the newest three on the other arm. Fill missing oldest positions with the padding symbol. Replace symbols by consecutive integers in order of first appearance. Number the 715 resulting patterns lexicographically starting at zero. Reset to the other arm for indices in `SWITCH`, and to $i$ otherwise. This depends solely on the two actual prefixes and which arm was shortened. It is well defined even if no further tie occurs. Apply this reset after the deletion. It cannot change the decision at that same step.
+
+If neither single works, the dynamic programming recurrence forces equal heads and a diagonal match, costing one point. Pass the label unchanged. If one word consists only of padding, the other can be shortened down to padding at score two. Thus the path in forward order has exactly $L_n$ matches. Discard the singles after the last forward match, retaining the label at the cut. If there are no matches use the empty path. Accounting for both terminal labels covers every possible cut.
+
+## Coverage by the finite graph
+
+The following details explain the coverage checks inherited from #1503. Each arm stores up to ten selected positions $p_0,p_1,\ldots$ in decreasing order of recency, with the two newest always present. At score $\ell$ store offsets $s_0=0,s_1,\ldots,s_a$ where $\ell+s_{j+1}$ is a lower bound for the prefix strictly before $p_j$ against the full opposite arm. Each drop $s_j-s_{j+1}$ is zero or one. The root has two unit drops per arm.
+
+When a letter $c$ arrives on the opposite arm, set $r_a=s_a$ and work back towards $j=0$ with
+$$r_j=\max\{s_j,r_{j+1},s_{j+1}+[X_{p_j}=c]\}.$$
+Keeping the old subsequence, taking a shorter prefix and appending a match justify the three terms even with gaps in the selected positions. If $d$ is the old drop, $g$ the gain coming from the shorter prefix and $e$ the equality indicator, the outgoing gain is $\max(d,g,e)-d$ and the new drop is $\max(d,g,e)-g$. Both are bits. The program compares the bit implementation to the scalar recurrence on all $2^{20}$ pairs of drop and equality masks.
+
+A positive inferred gain rules out a score-preserving single. A zero first drop on the opposite arm after an allowed single proves that deleting the other head would preserve the score too. The padding symbols cannot trigger a false tie here. If the opposite arm is just padding, its score is two and becomes one when its newest symbol is removed. Only these certified ties restrict the continuing label. An undetected tie merely adds paths. For a forced match, neither extension alone can gain. Update each arm against the incoming opposite letter and prepend a unit drop on each. For a single, prepend a zero on the extended arm.
+
+Positions before the first unit drop are available after a full-score subsequence. If following a single their letters cover the alphabet across the two arms, no later forced match is possible. Subsequent singles preserve those witnesses. The letter at the next match could have gained a point by extending just the opposite arm. This explains both the mask test and why trimming is necessary.
+
+After an update, older positions can be forgotten and bounds weakened. For each operation of each base state, `validate_cover` undoes the alphabet permutation and arm swap and checks a subsequence embedding that preserves the newest two positions. At each retained position the cumulative drop in the destination must be at least that in the update. This weakens the asserted lower bound or keeps it unchanged. Destination ranges, edge counts and tie flags are verified. The graph search is only a proposal.
+
+The two true third letters are carried separately, with dummy padding at the root. An extension shifts the old second letter into third place. Each single therefore needs only the untouched arm's old third letter to determine the next pair, and a match needs neither. The six-letter tie restriction on a single likewise needs only the untouched third letter. Thus propagating changes in the marginal letter sets suffices to generate all reachable pairs. The new reset affects neither reachability nor the tie restriction. It is evaluated on the full pair during expansion, after reachability is computed. Simultaneous renaming preserves every equality pattern, and exchanging arms transports the label as well. The compact representation stores a 25-bit destination and a reset bit for each single. The reset bit is relative to the source arm, before any swap.
+
+## Exact contraction and score bound
+
+For each expanded state use two coordinates for the label at the beginning of a forward continuation. At length zero both coordinates are one. For a single from arm $i$ let $r=i\oplus\text{reset bit}$. Add the allowed destination coordinates times the price to row $r$. Apply any arm swap to the destination indices. For a match add the corresponding destination coordinate to each row, again respecting swaps. These rules define a nonnegative operator $T$ and count paths of length $k$ by $T^k\mathbf1$. Even when several operations share a destination they are counted separately.
+
+Let $b_q$ be entry $q$ of `NEW` divided by $10^8$, where the type uses the new letter and its three immediate predecessors. Singles cost $b_q$ and matches cost $t b_q b_{q'}$ for $t=3324036/10^6$. Scale by $D=10^9$, round each price up and check every rounded price against an exact fraction. Floating-point calculations propose a potential only. The final test reads the reset bits independently of the iteration's packed row indices. The two positive integer potentials at a state sum to at most $2^{31}-1$. **All eight singles can now enter one row.** Including the four possible matches the code checks that $12\max(\text{scaled price})(2^{31}-1)+2D<2^{63}$. This bounds the exact products and row sums.
+
+For each row divide its integer sum by its own potential. In each block take the largest integer quotient and, for ties, the largest remainder ratio rounded strictly up to a multiple of $10^{-9}$. Rows with smaller quotient cannot attain that cap. Remainders times $10^9$ fit in signed 64 bits. If $R$ is the largest cap and $h=D/R$, then $hT$ strictly contracts the potential entrywise. Finiteness gives a uniform contraction factor less than one. The potential dominates the all-ones vector, so the total scaled weight from the root over all lengths and both labels is finite.
+
+Put $c_q=h b_q$ and $A=t/h$. The code checks $A>1$ and $4\max c_q\le1$. Scaled matches cost $A c_q c_{q'}$. A forward history determines the actual two prefixes since its operations specify the letter and physical arm via the recorded permutations. At fixed $n$ the remaining two lengths are determined. Summing over the possible missing letters costs at most one at each step. Consequently for a constant independent of $n$,
+$$\mathbb E\left[A^{L_n}\prod_{j=1}^{2n}4c_{q_j}\right]\le C.$$
+Apply Jensen's inequality to the logarithm. Apart from a bounded number of initial terms a four-letter type $q$ occurs with probability $f_q/256$, where $f_q$ is its count among the 256 words. Overlapping windows do not affect the expectation. Divide by $n$ and pass to the limit to get
+$$\gamma_4\le \frac{\sum_q f_q\log(1/(4c_q))}{128\log A}.$$
+Reduce each argument to $[1,2]$ by powers of two. With $z=(x-1)/(x+1)$ the first 24 terms of $2\sum_{j\ge0}z^{2j+1}/(2j+1)$ underestimate the log with error at most $2z^{49}/(49(1-z^2))$. The program uses upper bounds in the numerator and a positive lower bound in the denominator, then rounds strictly upwards on a $10^{-14}$ grid.
+
+## Auxiliary lower bound
+
+The inherited buffer computation uses six letters on each arm, a charge of 60,500 per consumed letter and a reward of 200,000 per match. At each step discard one head or match two equal heads, replenishing the consumed letters uniformly. Starting from zero, maximize expected next potential plus net reward with averages rounded down. Symmetry allows taking the larger of two valid lower estimates. Within 40 iterations magnitudes are bounded by $40\cdot200000$ before summing four entries, so signed 32-bit arithmetic suffices. When the next table dominates the old one, some action in each state has nonnegative expected net reward plus potential change.
+
+Start independent chunks of $k$ steps with fresh buffers, discard leftovers and randomize the ordering of the two arms fairly at each restart. Each arm reads the same expected length $\mu\ge 6+k/2$. For the match count $M$ and potential range $B$, telescoping gives $200000\mathbb E[M]\ge60500(2\mu-12)-B$. With probability one the first $\lfloor(1-\epsilon)n/\mu\rfloor$ chunks eventually fit on both arms by the strong law. Their matches concatenate. The strong law and Fatou's lemma give $\gamma_4\ge(1-\epsilon)\mathbb E[M]/\mu$. Send $\epsilon$ to zero and then $k$ to infinity.
+
+## Replay and credits
+
+Run `python3 -I run.py` on a little-endian machine with Python 3.12 and NumPy 2.2.6. The program reconstructs all tables offline. My first local replay took 456 seconds on one core and peaked at 1,925,908 KiB RSS. It checked 142,547,016 base edges and expanded to 20,651,165 states with 176,468,754 operations. The two strict row caps were $99288360293299747/10^8$ and $496441790823129213/(5\cdot10^8)$. The resulting upper endpoint was $131232483191/195312500000=0.67191031393792$, smaller than the unrounded result of #1503 by $0.00000224013727$. I rounded the claim up to $0.671911$ to allow small changes in the proposal between machines. The internal `HI` guard of $0.67191255$ tests for an improvement over #1503. The repository checker applies the stricter $0.671911$ from `claim.json` to the actual output. A second calculation of the logarithms with 180 terms of the positive series for $-\log(1-z)$ confirmed the final rounding.
+
+The standard client could not run `unshare -rn` on this host. I repeated the full computation in an offline Bubblewrap sandbox with a read-only program and the pinned dependencies on a single CPU. This run took 475 seconds and Python reported a peak RSS of 1,926,852 KiB. Both row caps and the output fraction agreed exactly. Both outputs passed the repository's exact claim and target checks.
+
+I also tested a separate scalar reconstruction with 9,500 base states. It enumerated 31,400 expanded states and 235,099 edges, matched both exact row caps and checked 134,072 tracebacks against direct LCS tables, covering both terminal labels for all length-four pairs and for 1,500 longer random pairs. These are development checks. The full certificate relies on the checks inside `run.py`.
+
+Prepared by knewberg with OpenAI Codex (gpt-6). The Apache-2.0 implementation and proof strategy build directly on [#1503](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/1503), including its packed alternatives and prices. Earlier work includes mkahugu [#1469](https://github.com/lefttosolve-bio/left-to-solve-biology/pull/1469), #1439 and #1171, brownjasonlee #1349, justinehler #1338 and #1309, mcmorrod-web #1332, alejossn #1301, tanaeem-moosa #1286 and #1238, dndieje #1264, nvgo555 #1262, mkahugu #516, Smart-turtle #1083, mrcoven94 #634, #602 and #412, and desk notes by Pirat91 and darbybailey.
