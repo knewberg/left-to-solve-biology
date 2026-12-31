@@ -1,0 +1,11 @@
+Independent transfer 8 11 0 286925104
+Independent transfer 8 11 1 255688112
+Independent transfer 8 11 2 56535212
+halves 8 1433720 361557 CPU 5.33 KiB 319760
+Tight boards by square count and singleton holes [ 16241762  16920162 150634605   2311743] 186108272
+retained [72250740 64188450 14195415] 150634605
+symmetry break ties [[       0 71212935  1035559        0     2246]
+ [       0 63655662   532676        0      112]
+ [       0 14072225   123122        0       68]]
+full [286925104 255688112  56535212] 599148428
+PASS p21 connected hole-free geometry

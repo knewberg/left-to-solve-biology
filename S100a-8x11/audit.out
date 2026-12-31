@@ -1,0 +1,30 @@
+48 contacts checked CPU 0.13 KiB 34432
+Control survived 0 UDRL phase 1 contacts 26
+Control survived 0 DURL phase 1 contacts 26
+Control survived 0 UDLR phase 0 contacts 26
+Control survived 0 DULR phase 0 contacts 26
+Control survived 1 UDRL phase 0 contacts 34
+Control survived 1 DURL phase 0 contacts 34
+Control survived 1 UDLR phase 1 contacts 34
+Control survived 1 DULR phase 1 contacts 34
+Control survived 2 UDRL phase 0 contacts 26
+Control survived 2 DURL phase 0 contacts 26
+Control survived 2 UDLR phase 1 contacts 26
+Control survived 2 DULR phase 1 contacts 26
+Control survived 3 UDRL phase 1 contacts 27
+Control survived 3 DURL phase 1 contacts 27
+Control survived 3 UDLR phase 0 contacts 27
+Control survived 3 DULR phase 0 contacts 27
+Raw path sample {('connected', 'clear'): 3021, 'empty columns': 325, ('disconnected', 'clear'): 346, ('connected', 'hole'): 403, ('disconnected', 'hole'): 1}
+Sampled boards 3021 placements 25328 by phase [12441, 12887]
+Control survived 0 UDRL phase 1 contacts 27
+Control survived 0 DURL phase 1 contacts 27
+Control survived 0 UDLR phase 0 contacts 27
+Control survived 0 DULR phase 0 contacts 27
+Control survived 1 UDRL phase 0 contacts 30
+Control survived 1 DURL phase 0 contacts 30
+Control survived 1 UDLR phase 1 contacts 30
+Control survived 1 DULR phase 1 contacts 30
+Raw path sample {('connected', 'clear'): 2473, 'empty columns': 181, ('connected', 'hole'): 881, ('disconnected', 'clear'): 540, ('disconnected', 'hole'): 21}
+Sampled boards 2473 placements 870 by phase [406, 464]
+PASS supplementary checks

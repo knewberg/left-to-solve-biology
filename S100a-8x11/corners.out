@@ -1,0 +1,9 @@
+halves 8 1433720 361557 CPU 0.39 KiB 232676
+p(K) 21 8 raw 801857567 tight 186108272 CPU 4.81 KiB 232676
+K boards sampled 1011016
+H/Q masks, I=27, I=26, W=0 8570581 4442074 3281337 180441
+k,q,s,total 1 1 0 8154872
+k,q,s,total 2 1 0 15705
+k,q,s,total 2 1 1 374722
+k,q,s,total 2 2 0 25282
+PASS sampled component equations
